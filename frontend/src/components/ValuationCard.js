@@ -121,13 +121,25 @@ export default function ValuationCard({ result, isMobile, marketYear = 2026 }) {
       <View style={styles.financialTiersRow}>
         <View style={styles.tierBox}>
           <Text style={styles.tierLabel}>INSTANT LIQUIDATION</Text>
-          <Text style={styles.tierSublabel}>Cash Dealer Buyout (-22%)</Text>
-          <Text style={styles.tierValue}>AED {formatAED(result.liquidation_value_aed)}</Text>
+          <Text style={styles.tierSublabel}>Cash Buyout (-22%)</Text>
+          <Text
+            style={[styles.tierValue, isMobile && { fontSize: 13.5 }]}
+            adjustsFontSizeToFit
+            numberOfLines={1}
+          >
+            AED {formatAED(result.liquidation_value_aed)}
+          </Text>
         </View>
         <View style={[styles.tierBox, styles.tierBoxRight]}>
           <Text style={styles.tierLabel}>MARKETPLACE ASKING</Text>
-          <Text style={styles.tierSublabel}>Showroom / Dubizzle (+25%)</Text>
-          <Text style={styles.tierValue}>AED {formatAED(result.dealer_ask_aed)}</Text>
+          <Text style={styles.tierSublabel}>Showroom / List (+25%)</Text>
+          <Text
+            style={[styles.tierValue, isMobile && { fontSize: 13.5 }]}
+            adjustsFontSizeToFit
+            numberOfLines={1}
+          >
+            AED {formatAED(result.dealer_ask_aed)}
+          </Text>
         </View>
       </View>
 
@@ -250,13 +262,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 8,
     marginBottom: 12,
   },
   resultPlateDisplay: {
     color: '#FFF',
     fontSize: 16,
     fontWeight: '900',
-    letterSpacing: 1.8,
+    letterSpacing: 1.5,
+    flexShrink: 1,
   },
   headerBadgesRow: {
     flexDirection: 'row',
@@ -362,21 +377,19 @@ const styles = StyleSheet.create({
   financialTiersRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
+    gap: 10,
     marginBottom: 14,
   },
   tierBox: {
     flex: 1,
+    minWidth: 0,
     backgroundColor: '#141414',
-    padding: 12,
+    padding: 11,
     borderRadius: 10,
-    marginRight: 6,
     borderWidth: 1,
     borderColor: '#262626',
   },
-  tierBoxRight: {
-    marginRight: 0,
-    marginLeft: 6,
-  },
+  tierBoxRight: {},
   tierLabel: {
     color: '#E5A93C',
     fontSize: 9,
@@ -462,31 +475,37 @@ const styles = StyleSheet.create({
   },
   shareButton: {
     flex: 0.42,
+    minWidth: 0,
     backgroundColor: '#1A1A1A',
     borderWidth: 1,
     borderColor: '#333',
     borderRadius: 10,
     paddingVertical: 13,
+    paddingHorizontal: 8,
     alignItems: 'center',
+    justifyContent: 'center',
   },
   shareButtonText: {
     color: '#FFF',
     fontSize: 11,
     fontWeight: '800',
-    letterSpacing: 1,
+    letterSpacing: 0.8,
   },
   whatsAppButton: {
     flex: 0.58,
+    minWidth: 0,
     backgroundColor: '#25D366',
     borderRadius: 10,
     paddingVertical: 13,
+    paddingHorizontal: 8,
     alignItems: 'center',
+    justifyContent: 'center',
   },
   whatsAppButtonText: {
     color: '#000',
     fontSize: 11,
     fontWeight: '900',
-    letterSpacing: 1,
+    letterSpacing: 0.8,
   },
   miniCompsContainer: {
     borderTopWidth: 1,

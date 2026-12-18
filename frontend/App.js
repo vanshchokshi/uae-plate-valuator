@@ -337,25 +337,27 @@ export default function App() {
         {/* Brand Header */}
         <View style={styles.header}>
           <View style={styles.brandRow}>
-            <View style={styles.logoFrame}>
+            <View style={[styles.logoFrame, isMobile && styles.logoFrameMobile]}>
               <Image
                 source={require('./assets/logo.png')}
-                style={styles.logoImage}
+                style={[styles.logoImage, isMobile && styles.logoImageMobile]}
                 resizeMode="contain"
                 accessibilityLabel="UAE Plate Valuator emblem"
               />
             </View>
             <View style={styles.brandTextGroup}>
-              <Text style={styles.logo}>
+              <Text style={[styles.logo, isMobile && styles.logoMobile]} numberOfLines={1}>
                 UAE PLATE <Text style={styles.logoGold}>VALUATOR</Text>
               </Text>
-              <Text style={styles.subtitle}>MARKET INTELLIGENCE & FAIR PRICING</Text>
+              <Text style={[styles.subtitle, isMobile && styles.subtitleMobile]} numberOfLines={1}>
+                MARKET INTELLIGENCE & FAIR PRICING
+              </Text>
             </View>
           </View>
           {engineMeta.compsCount !== null && (
             <View style={styles.statusPill}>
               <View style={styles.statusDot} />
-              <Text style={styles.statusText}>
+              <Text style={styles.statusText} numberOfLines={1}>
                 {engineMeta.compsCount} LOTS · {engineMeta.verifiedCount} VERIFIED · {engineMeta.marketYear} INDEXED
               </Text>
             </View>
@@ -423,13 +425,13 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#000',
-    ...(Platform.OS === 'web' ? { minHeight: '100vh' } : {}),
+    ...(Platform.OS === 'web' ? { minHeight: '100dvh', overflowX: 'hidden', width: '100%' } : {}),
   },
   header: {
     alignItems: 'center',
     marginTop: 14,
     marginBottom: 14,
-    paddingHorizontal: 16,
+    paddingHorizontal: 14,
     width: '100%',
     maxWidth: 680,
     alignSelf: 'center',
@@ -438,7 +440,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 12,
+    maxWidth: '100%',
+    gap: 10,
   },
   logoFrame: {
     width: 48,
@@ -450,15 +453,28 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     alignItems: 'center',
     justifyContent: 'center',
+    flexShrink: 0,
+  },
+  logoFrameMobile: {
+    width: 40,
+    height: 40,
+    borderRadius: 10,
   },
   logoImage: {
     width: 46,
     height: 46,
   },
+  logoImageMobile: {
+    width: 38,
+    height: 38,
+  },
   brandTextGroup: {
     alignItems: 'flex-start',
+    flexShrink: 1,
+    minWidth: 0,
   },
   logo: { fontSize: 19, fontWeight: '900', color: '#FFF', letterSpacing: 1.8 },
+  logoMobile: { fontSize: 16, letterSpacing: 1.2 },
   logoGold: { color: '#E5A93C' },
   subtitle: {
     fontSize: 9.5,
@@ -466,6 +482,10 @@ const styles = StyleSheet.create({
     letterSpacing: 1.8,
     marginTop: 3,
     fontWeight: '700',
+  },
+  subtitleMobile: {
+    fontSize: 8.5,
+    letterSpacing: 1.2,
   },
   statusPill: {
     flexDirection: 'row',
@@ -584,9 +604,11 @@ const styles = StyleSheet.create({
     color: '#FFF',
     paddingHorizontal: 12,
     paddingVertical: 10,
-    fontSize: 13,
+    fontSize: 16,
     fontWeight: '600',
-    ...(Platform.OS === 'web' ? { outlineStyle: 'none' } : {}),
+    width: '100%',
+    minWidth: 0,
+    ...(Platform.OS === 'web' ? { outlineStyle: 'none', boxSizing: 'border-box' } : {}),
   },
   errorContainer: {
     flex: 1,

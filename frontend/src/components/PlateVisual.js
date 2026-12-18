@@ -117,6 +117,8 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: '#1E1E1E',
     minHeight: 72,
+    width: '100%',
+    maxWidth: '100%',
     flexDirection: 'row',
     overflow: 'hidden',
     alignItems: 'center',
@@ -184,6 +186,7 @@ const styles = StyleSheet.create({
   },
   numberColumn: {
     flex: 1,
+    minWidth: 0,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -237,9 +240,10 @@ const styles = StyleSheet.create({
   },
   adRightBody: {
     flex: 1,
+    minWidth: 0,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 14,
+    paddingHorizontal: 12,
   },
 
   // Sharjah
@@ -261,6 +265,7 @@ const styles = StyleSheet.create({
   },
   centerColumn: {
     flex: 1,
+    minWidth: 0,
     alignItems: 'center',
   },
   emirateSmallHeader: {

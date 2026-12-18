@@ -83,34 +83,38 @@ export default function ValuationForm({
 
       {/* Code & Plate Number Inputs */}
       <View style={styles.inputRow}>
-        <TextInput
-          style={[styles.input, styles.codeInput]}
-          placeholder={cfg.codePlaceholder}
-          placeholderTextColor="#666"
-          value={valCode}
-          onChangeText={handleCodeChange}
-          autoCapitalize="characters"
-          autoCorrect={false}
-          spellCheck={false}
-          keyboardType={cfg.codeType === 'numeric' ? 'numeric' : 'default'}
-          maxLength={cfg.maxCodeLength}
-          returnKeyType="next"
-          accessibilityLabel="Plate code"
-        />
-        <TextInput
-          style={[styles.input, styles.plateInput]}
-          placeholder="NUMBER (e.g. 786, 77777)"
-          placeholderTextColor="#666"
-          value={valPlate}
-          onChangeText={handlePlateChange}
-          keyboardType="numeric"
-          autoCorrect={false}
-          spellCheck={false}
-          maxLength={5}
-          returnKeyType="go"
-          onSubmitEditing={() => canSubmit && onSubmit()}
-          accessibilityLabel="Plate number"
-        />
+        <View style={styles.codeInputWrap}>
+          <TextInput
+            style={styles.input}
+            placeholder={cfg.codeType === 'numeric' ? (cfg.id === 'sharjah' ? 'CODE (1-4)' : 'CAT (1-50)') : 'CODE (A-Z)'}
+            placeholderTextColor="#666"
+            value={valCode}
+            onChangeText={handleCodeChange}
+            autoCapitalize="characters"
+            autoCorrect={false}
+            spellCheck={false}
+            keyboardType={cfg.codeType === 'numeric' ? 'numeric' : 'default'}
+            maxLength={cfg.maxCodeLength}
+            returnKeyType="next"
+            accessibilityLabel="Plate code"
+          />
+        </View>
+        <View style={styles.plateInputWrap}>
+          <TextInput
+            style={styles.input}
+            placeholder="PLATE NO. (786)"
+            placeholderTextColor="#666"
+            value={valPlate}
+            onChangeText={handlePlateChange}
+            keyboardType="numeric"
+            autoCorrect={false}
+            spellCheck={false}
+            maxLength={5}
+            returnKeyType="go"
+            onSubmitEditing={() => canSubmit && onSubmit()}
+            accessibilityLabel="Plate number"
+          />
+        </View>
       </View>
 
       <Text style={styles.hintText}>{cfg.codeHint}</Text>
@@ -215,8 +219,18 @@ const styles = StyleSheet.create({
   },
   inputRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
+    alignItems: 'center',
+    width: '100%',
+    gap: 10,
     marginBottom: 6,
+  },
+  codeInputWrap: {
+    flex: 4,
+    minWidth: 0,
+  },
+  plateInputWrap: {
+    flex: 6,
+    minWidth: 0,
   },
   input: {
     backgroundColor: '#141414',
@@ -224,18 +238,13 @@ const styles = StyleSheet.create({
     borderColor: '#2A2A2A',
     borderRadius: 10,
     color: '#FFF',
-    paddingHorizontal: 14,
+    paddingHorizontal: 12,
     paddingVertical: 12,
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: '700',
-    ...(Platform.OS === 'web' ? { outlineStyle: 'none' } : {}),
-  },
-  codeInput: {
-    flex: 0.4,
-    marginRight: 10,
-  },
-  plateInput: {
-    flex: 0.6,
+    width: '100%',
+    minWidth: 0,
+    ...(Platform.OS === 'web' ? { outlineStyle: 'none', boxSizing: 'border-box' } : {}),
   },
   hintText: {
     color: '#666',
