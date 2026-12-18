@@ -6,12 +6,16 @@ and ML-tuned results as the REST API.
 """
 
 import json
-from mcp.server.fastmcp import FastMCP
+try:
+    from mcp.server.mcpserver import MCPServer
+except ImportError:
+    from mcp.server.fastmcp import FastMCP as MCPServer
+
 from database import db
 from inflation import adjust_comp_for_appreciation
 from main import run_valuation_pipeline
 
-mcp = FastMCP("PlateValuator")
+mcp = MCPServer("PlateValuator")
 
 
 @mcp.tool()
