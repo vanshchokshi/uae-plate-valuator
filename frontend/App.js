@@ -3,6 +3,7 @@ import {
   StyleSheet,
   Text,
   View,
+  Image,
   FlatList,
   ActivityIndicator,
   StatusBar,
@@ -333,10 +334,24 @@ export default function App() {
       <SafeAreaView style={styles.container}>
         <StatusBar barStyle="light-content" backgroundColor="#000" />
 
-        {/* Header */}
+        {/* Brand Header */}
         <View style={styles.header}>
-          <Text style={styles.logo}>UAE PLATE VALUATOR</Text>
-          <Text style={styles.subtitle}>MARKET INTELLIGENCE & FAIR PRICING</Text>
+          <View style={styles.brandRow}>
+            <View style={styles.logoFrame}>
+              <Image
+                source={require('./assets/logo.png')}
+                style={styles.logoImage}
+                resizeMode="contain"
+                accessibilityLabel="UAE Plate Valuator emblem"
+              />
+            </View>
+            <View style={styles.brandTextGroup}>
+              <Text style={styles.logo}>
+                UAE PLATE <Text style={styles.logoGold}>VALUATOR</Text>
+              </Text>
+              <Text style={styles.subtitle}>MARKET INTELLIGENCE & FAIR PRICING</Text>
+            </View>
+          </View>
           {engineMeta.compsCount !== null && (
             <View style={styles.statusPill}>
               <View style={styles.statusDot} />
@@ -412,19 +427,44 @@ const styles = StyleSheet.create({
   },
   header: {
     alignItems: 'center',
-    marginTop: 12,
+    marginTop: 14,
     marginBottom: 14,
     paddingHorizontal: 16,
     width: '100%',
     maxWidth: 680,
     alignSelf: 'center',
   },
-  logo: { fontSize: 20, fontWeight: '900', color: '#FFF', letterSpacing: 2 },
+  brandRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 12,
+  },
+  logoFrame: {
+    width: 48,
+    height: 48,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(229, 169, 60, 0.45)',
+    backgroundColor: '#050505',
+    overflow: 'hidden',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  logoImage: {
+    width: 46,
+    height: 46,
+  },
+  brandTextGroup: {
+    alignItems: 'flex-start',
+  },
+  logo: { fontSize: 19, fontWeight: '900', color: '#FFF', letterSpacing: 1.8 },
+  logoGold: { color: '#E5A93C' },
   subtitle: {
-    fontSize: 10,
-    color: '#E5A93C',
-    letterSpacing: 2,
-    marginTop: 4,
+    fontSize: 9.5,
+    color: '#9A8455',
+    letterSpacing: 1.8,
+    marginTop: 3,
     fontWeight: '700',
   },
   statusPill: {
