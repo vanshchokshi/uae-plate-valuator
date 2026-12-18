@@ -255,7 +255,7 @@ def run_valuation_pipeline(
     }
 
 
-@app.get("/health")
+@app.api_route("/health", methods=["GET", "HEAD"])
 def health_check():
     """Health check endpoint reporting SQLite metrics, verified volume, and honest ML stats."""
     return {

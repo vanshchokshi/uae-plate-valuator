@@ -20,6 +20,10 @@ def test_health_endpoint():
     assert data["ml_r2_score"] > 0.0
     assert "ml_mape" in data
 
+    # Ensure HEAD requests (used by UptimeRobot) return 200 OK instead of 405
+    head_resp = client.head("/health")
+    assert head_resp.status_code == 200
+
 
 def test_sources_endpoint():
     response = client.get("/v1/sources")
