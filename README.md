@@ -87,5 +87,5 @@ npx expo start
 Optional `frontend/.env`:
 ```env
 EXPO_PUBLIC_API_URL=http://localhost:8000
-EXPO_PUBLIC_WHATSAPP_NUMBER=971561294412
+EXPO_PUBLIC_WHATSAPP_NUMBER=971551411006
 ```
