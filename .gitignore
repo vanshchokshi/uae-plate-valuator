@@ -38,6 +38,8 @@ htmlcov/
 backend/debug.html
 backend/debug.png
 *.log
+*.db-wal
+*.db-shm
 
 # OS & Editor
 .DS_Store

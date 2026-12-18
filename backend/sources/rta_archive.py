@@ -18,7 +18,7 @@ RTA_OFFICIAL_ARCHIVE = [
     {"emirate": "dubai", "digit_count": 2, "plate": "DUBAI Z 22", "price_aed": 3200000, "date": "Mar 2023", "source": "RTA Auction 112"},
     {"emirate": "dubai", "digit_count": 3, "plate": "DUBAI W 333", "price_aed": 720000, "date": "Mar 2023", "source": "RTA Auction 112"},
     {"emirate": "dubai", "digit_count": 3, "plate": "DUBAI Q 777", "price_aed": 850000, "date": "Oct 2023", "source": "RTA Auction 113"},
-    {"emirate": "dubai", "digit_count": 3, "plate": "DUBAI J 1971", "price_aed": 1250000, "date": "Nov 2022", "source": "RTA Auction 111"},
+    {"emirate": "dubai", "digit_count": 4, "plate": "DUBAI J 1971", "price_aed": 1250000, "date": "Nov 2022", "source": "RTA Auction 111"},
     {"emirate": "dubai", "digit_count": 3, "plate": "DUBAI Z 786", "price_aed": 620000, "date": "Jan 2024", "source": "RTA Special Auction"},
     {"emirate": "dubai", "digit_count": 3, "plate": "DUBAI AA 555", "price_aed": 1450000, "date": "May 2023", "source": "RTA Auction 112"},
     {"emirate": "dubai", "digit_count": 4, "plate": "DUBAI X 1000", "price_aed": 195000, "date": "Feb 2024", "source": "RTA Online Auction"},

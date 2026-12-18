@@ -36,9 +36,20 @@ class EmiratesAuctionProvider(BaseSourceProvider):
         return "concessionaire"
 
     def search_plate(self, emirate: str, code: str, number: str) -> Optional[Dict[str, Any]]:
-        target_display = f"{emirate.strip().upper()} {code.strip().upper()} {number.strip()}"
+        em = emirate.strip().upper()
+        cd = code.strip().upper()
+        num = number.strip()
+        candidates = {f"{em} {cd} {num}" if cd else f"{em} {num}"}
+        if em == "ABU DHABI":
+            if cd.isdigit():
+                candidates.add(f"ABU DHABI CAT {cd} {num}")
+                if cd == "1" and len(num) == 1:
+                    candidates.add(f"ABU DHABI {num}")
+            elif cd.startswith("CAT "):
+                raw_cat = cd.replace("CAT ", "", 1).strip()
+                candidates.add(f"ABU DHABI {raw_cat} {num}")
         for comp in EMIRATES_AUCTION_BENCHMARKS:
-            if comp["plate"].upper() == target_display:
+            if comp["plate"].upper() in candidates:
                 return comp
         return None
 

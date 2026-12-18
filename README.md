@@ -1,8 +1,8 @@
 # UAE Plate Valuator: Multi-Source Market Intelligence Engine
 
-A full-stack market intelligence platform designed to calculate the **Fair Market Value**, **Liquidation Value** (instant cash/pawn), and **Dealer Ask Price** (retail showroom) of UAE vehicle license plates. 
+A full-stack market intelligence platform designed to calculate the **Fair Market Value**, **Instant Liquidation Value** (-22%), and **Marketplace Ask Price** (+25%) of UAE vehicle license plates across **all 7 Emirates**.
 
-The engine cross-references across multiple verified tiers: **Dubai RTA Official Auctions**, **Emirates Auction (Abu Dhabi/Sharjah Police)**, and **Verified Dealerships (Dubizzle / Alain Class / Pearl Motors)** alongside heuristic pattern-recognition algorithms to anchor pricing models.
+The engine cross-references verified benchmarks across **Dubai RTA Official Auctions**, **Emirates Auction (Abu Dhabi / Sharjah / Northern Emirates Police)**, and **Verified Dealerships (Dubizzle / Alain Class / Pearl Motors)** alongside pattern-recognition heuristics, dynamic annual appreciation indexing, and a cross-validated Gradient Boosted ML residual engine.
 
 ---
 
@@ -11,60 +11,34 @@ The engine cross-references across multiple verified tiers: **Dubai RTA Official
 The platform implements a modular **Multi-Source Aggregator** (`backend/sources/`):
 
 1. **Official Government Auctions (`official_government`)**:
-   * **Dubai RTA Grand & Online Auctions**: Quarterly historical clearing prices (Auctions 105 through 115).
-   * **"Most Noble Numbers" Royal Charity Auctions**: Benchmark world-record sales (e.g. `P 7` for 55M AED, `AA 9` for 38M AED).
+   * **Dubai RTA Grand & Online Auctions**: Historical clearing prices (Auctions 110–115).
+   * **"Most Noble Numbers" Royal Charity Auctions**: Benchmark world-record sales (e.g., `DUBAI P 7` for 55M AED, `DUBAI AA 9` for 38M AED).
 2. **Authorized Auction Concessionaires (`concessionaire`)**:
-   * **Emirates Auction**: Official contracted auctioneer for Abu Dhabi Police, Sharjah Police, Ras Al Khaimah, Fujairah, and Ajman courts.
-   * Includes automated headless scraper pipeline for real-time live bid detection.
+   * **Emirates Auction**: Official contracted auctioneer for Abu Dhabi Police, Sharjah Police, Ajman, Ras Al Khaimah, Fujairah, and Umm Al Quwain.
+   * Automated Playwright scraper pipeline (`backend/live_lookup.py` + `backend/scraper.py`) with multi-emirate detection, TTL caching, and single-flight locking.
 3. **Verified Dealer Marketplace (`dealer_marketplace`)**:
-   * **Dubizzle Verified Transactions**: Active secondary market transactions.
-   * **Licensed Luxury Showrooms**: Consignment showroom ask prices from Al Aweer and Sheikh Zayed Road (Alain Class Motors, Pearl Motors, Deals on Wheels, VIP Number Plates UAE).
+   * **Dubizzle Verified Transactions** & licensed luxury showrooms (Alain Class Motors, Pearl Motors, Deals on Wheels, VIP Number Plates UAE).
 
 ---
 
 ## System Architecture
 
-* **Client / Frontend:** React Native (Expo SDK 52+)
-* **API / Backend:** FastAPI (Python 3.11+)
-* **Database:** Embedded SQLite (`auctions.db`) with composite indexes on `(emirate, digit_count, price_aed)` and `(plate)`
-* **Data Sources:** Multi-Source Provider Framework (`backend/sources/`)
-* **Scraper Pipeline:** Playwright (Headless Chromium)
-* **Agent Integration:** FastMCP Server (`mcp_server.py`)
-* **CI/CD:** GitHub Actions (Automated testing & scraper pipeline)
+* **Client / Frontend:** React Native & Web (Expo SDK 57, modular components under `frontend/src/`)
+* **API / Backend:** FastAPI (Python 3.11+, Pydantic v2, Uvicorn)
+* **Valuation & ML:** Heuristic prior (`backend/valuation.py`) + dynamic appreciation indexing (`backend/inflation.py`) + 5-fold cross-validated Gradient Boosted residual regressor (`backend/ml_engine.py`)
+* **Database:** Embedded SQLite (`backend/auctions.db`) in WAL mode with `is_verified` separation between ground-truth sales and calibrated benchmark lots
+* **Agent Integration:** FastMCP Server (`backend/mcp_server.py`) sharing the exact same valuation pipeline as the REST API
+* **CI/CD:** GitHub Actions for backend pytest, Expo web build verification, and weekly autonomous scraping + ML retraining
 
 ---
 
-## Core Components
+## Key Features
 
-### 1. Multi-Tier Valuation Engine
-UAE plate pricing is driven by digit brevity, cultural significance, sequence repetition, and regional prestige:
-* **Digit Length Exponential Decay:** 1-digit plates hold base valuations upwards of 15M AED down to standard 5-digit circulation.
-* **Pattern Recognition:**
-  * **Radars / Palindromes:** (e.g., `121`, `9119`, `12321`)
-  * **Super Solids:** Repeating single digits (e.g., `77777`, `8888`, `333`)
-  * **Repeating Pairs:** (e.g., `1212`, `5050`, `7070`)
-  * **Consecutive Sequences:** (e.g., `123`, `1234`, `12345`)
-  * **Clean Round Bases:** (e.g., `1000`, `20000`, `50000`)
-  * **Cultural & National Match:** `786` (Bismillah cultural premium), `1971` (UAE Year of Federation), `50` (Golden Jubilee)
-  * **Automotive Model Matches:** `911`, `488`, `720`, `812`, `63`, `55`, etc.
-* **Emirate & Code Multipliers:** Weighted factors across Dubai, Abu Dhabi (Categories 1, 2, 50), Sharjah, and Northern Emirates.
-* **Multi-Source Market Anchoring:** Algorithmic outputs are cross-referenced against historical auction transactions to anchor pricing to verified real-world comps.
-
-### 2. High-Performance Embedded Database (SQLite)
-* Self-contained in `backend/auctions.db`.
-* Zero external cloud services, API tokens, or setup required. Pre-seeded with 100+ verified UAE auction and dealership benchmarks across Dubai, Abu Dhabi, and Sharjah.
-* Sub-millisecond query response time (< 1ms).
-
-### 3. Automated Data Pipeline & Scraper
-* Headless Chromium Playwright scraper crawls Emirates Auction live inventory.
-* Bypasses client-rendered React mounting delays using dynamic DOM selectors and extracts plate codes and numbers directly from CDN image URLs, persisting directly into SQLite.
-
-### 4. Client Interface (Expo React Native)
-* **Monochromatic Dark UI:** Deep black styling with high-contrast hierarchical typography and physical plate preview.
-* **Multi-Emirate Support:** One-tap toggle between Dubai, Abu Dhabi, and Sharjah.
-* **Edge Caching:** `AsyncStorage` persists recent searches for instant 1-tap re-valuation.
-* **Brokerage Deep-Linking:** Direct WhatsApp lead generation deep linking.
-* **Live Crawl Toggle:** Optional on-demand live probe against active auction inventory.
+* **All 7 UAE Emirates:** Dubai, Abu Dhabi (`CAT 1`–`50`), Sharjah (numeric `1`–`4` or classic uncoded), Ajman, Ras Al Khaimah, Fujairah, and Umm Al Quwain.
+* **Live Interactive Physical Plate Preview:** Authentic emirate-specific license plate graphics update live as you type.
+* **Transparent Factor Breakdown:** Displays base digit value, emirate factor, tiered code prestige, pattern multiplier, and ML residual adjustment.
+* **Interactive Comps Explorer:** Filter auction comparables by emirate, digit length (`1D`–`5D`), verified-only status, or search text; tap any comp card to run a full valuation.
+* **Offline Caching & Share/Brokerage:** `AsyncStorage` caches recent searches and emirate comps for offline viewing, plus one-tap Share/Copy and WhatsApp brokerage inquiry.
 
 ---
 
@@ -76,40 +50,42 @@ cd backend
 python -m venv venv
 .\venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-playwright install chromium
 ```
 
 To run the API server:
 ```powershell
 uvicorn main:app --reload --port 8000
 ```
-Interactive API docs available at: `http://localhost:8000/docs`
+Interactive API docs: `http://localhost:8000/docs`
 
-To inspect connected market data sources:
-```powershell
-curl http://localhost:8000/v1/sources
+Optional backend environment variables:
+```env
+ALLOWED_ORIGINS=*
+ADMIN_API_KEY=your-secret-key-for-live-sync
 ```
 
-To run the automated test suite:
+To run the automated test suite (isolated from live internet scraping):
 ```powershell
-pytest
+pytest -v
 ```
 
-To run the autonomous scraper:
+To run the autonomous Playwright scraper locally:
 ```powershell
+pip install -r requirements-scraper.txt
+playwright install chromium
 python scraper.py
 ```
 
-### 2. Mobile Client Setup
+### 2. Frontend / Web Setup
 ```powershell
 cd frontend
 npm install
 npx expo start
 ```
-* Press `w` to launch in the web browser.
-* Press `a` or scan the QR code with Expo Go on your mobile device.
+* Press `w` to launch in the web browser, or run `npm run build` to export the production static web bundle (`frontend/dist`).
 
-To configure a custom remote backend URL, create `frontend/.env`:
+Optional `frontend/.env`:
 ```env
 EXPO_PUBLIC_API_URL=http://localhost:8000
+EXPO_PUBLIC_WHATSAPP_NUMBER=971561294412
 ```

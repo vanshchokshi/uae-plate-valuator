@@ -17,3 +17,6 @@ const resolveApiBaseUrl = () => {
 };
 
 export const API_BASE_URL = resolveApiBaseUrl();
+
+export const BROKER_WHATSAPP_NUMBER =
+  process.env.EXPO_PUBLIC_WHATSAPP_NUMBER || '971561294412';
