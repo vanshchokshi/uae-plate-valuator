@@ -2,12 +2,10 @@ import React from 'react';
 import {
   View,
   Text,
-  TextInput,
   TouchableOpacity,
   ScrollView,
   ActivityIndicator,
   StyleSheet,
-  Platform,
 } from 'react-native';
 import { EMIRATES_CONFIG, QUICK_EXAMPLES, getEmirateConfig } from '../constants/emirates';
 import PlateVisual from './PlateVisual';
@@ -19,37 +17,24 @@ export default function ValuationForm({
   onChangeCode,
   valPlate,
   onChangePlate,
-  checkLive,
-  onToggleLive,
   valLoading,
   valError,
   onSubmit,
   onSelectExample,
+  onClear,
 }) {
   const cfg = getEmirateConfig(selectedEmirate);
 
   // Code is optional for Sharjah and for 1-digit Abu Dhabi heritage plates
   const codeOptional =
     cfg.id === 'sharjah' || (cfg.id === 'abu dhabi' && valPlate.trim().length === 1);
-  const canSubmit = !valLoading && valPlate.trim().length > 0 && (codeOptional || valCode.trim().length > 0);
-
-  const handleCodeChange = (text) => {
-    const formatted =
-      cfg.codeType === 'numeric'
-        ? text.replace(/[^0-9]/g, '')
-        : text.toUpperCase().replace(/[^A-Z]/g, '');
-    onChangeCode(formatted);
-  };
-
-  const handlePlateChange = (text) => {
-    // Numeric only and disallow leading zeros
-    const digitsOnly = text.replace(/[^0-9]/g, '').replace(/^0+/, '');
-    onChangePlate(digitsOnly);
-  };
+  const canSubmit =
+    !valLoading && valPlate.trim().length > 0 && (codeOptional || valCode.trim().length > 0);
+  const hasInput = Boolean(valCode.trim() || valPlate.trim());
 
   return (
     <View style={styles.container}>
-      <Text style={styles.sectionTitle}>VALUATION ENGINE</Text>
+      <Text style={styles.sectionTitle}>CHECK PLATE VALUE</Text>
 
       {/* All 7 Emirates Selector */}
       <ScrollView
@@ -76,53 +61,38 @@ export default function ValuationForm({
         })}
       </ScrollView>
 
-      {/* Live Interactive Physical Plate Preview */}
-      <View style={styles.livePreviewBox}>
-        <PlateVisual emirate={selectedEmirate} code={valCode} number={valPlate} />
+      {/* Interactive Editable Physical Plate */}
+      <View style={styles.plateInputContainer}>
+        <PlateVisual
+          emirate={selectedEmirate}
+          code={valCode}
+          number={valPlate}
+          editable
+          onChangeCode={onChangeCode}
+          onChangeNumber={onChangePlate}
+          onSubmit={() => canSubmit && onSubmit()}
+        />
       </View>
 
-      {/* Code & Plate Number Inputs */}
-      <View style={styles.inputRow}>
-        <View style={styles.codeInputWrap}>
-          <TextInput
-            style={styles.input}
-            placeholder={cfg.codeType === 'numeric' ? (cfg.id === 'sharjah' ? 'CODE (1-4)' : 'CAT (1-50)') : 'CODE (A-Z)'}
-            placeholderTextColor="#666"
-            value={valCode}
-            onChangeText={handleCodeChange}
-            autoCapitalize="characters"
-            autoCorrect={false}
-            spellCheck={false}
-            keyboardType={cfg.codeType === 'numeric' ? 'numeric' : 'default'}
-            maxLength={cfg.maxCodeLength}
-            returnKeyType="next"
-            accessibilityLabel="Plate code"
-          />
-        </View>
-        <View style={styles.plateInputWrap}>
-          <TextInput
-            style={styles.input}
-            placeholder="PLATE NO. (786)"
-            placeholderTextColor="#666"
-            value={valPlate}
-            onChangeText={handlePlateChange}
-            keyboardType="numeric"
-            autoCorrect={false}
-            spellCheck={false}
-            maxLength={5}
-            returnKeyType="go"
-            onSubmitEditing={() => canSubmit && onSubmit()}
-            accessibilityLabel="Plate number"
-          />
-        </View>
+      <View style={styles.hintRow}>
+        <Text style={styles.hintText}>
+          Tap the plate to type code & number · {cfg.codeHint}
+        </Text>
+        {hasInput && onClear && (
+          <TouchableOpacity onPress={onClear} accessibilityRole="button">
+            <Text style={styles.clearLink}>CLEAR</Text>
+          </TouchableOpacity>
+        )}
       </View>
-
-      <Text style={styles.hintText}>{cfg.codeHint}</Text>
 
       {/* Quick-Try Iconic Plates */}
       <View style={styles.examplesRow}>
         <Text style={styles.examplesLabel}>TRY:</Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.examplesScroll}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.examplesScroll}
+        >
           {QUICK_EXAMPLES.map((ex) => (
             <TouchableOpacity
               key={ex.label}
@@ -137,21 +107,6 @@ export default function ValuationForm({
         </ScrollView>
       </View>
 
-      {/* Live Probe Toggle */}
-      <TouchableOpacity
-        style={[styles.liveToggleRow, checkLive && styles.liveToggleRowActive]}
-        onPress={onToggleLive}
-        accessibilityRole="switch"
-        accessibilityState={{ checked: checkLive }}
-      >
-        <View style={[styles.liveIndicatorDot, checkLive && styles.liveIndicatorDotActive]} />
-        <Text style={[styles.liveToggleText, checkLive && styles.liveToggleTextActive]}>
-          {checkLive
-            ? 'LIVE CRAWL ON: PROBE EMIRATES AUCTION IF MISSING'
-            : 'INSTANT VALUATION (MULTI-SOURCE ARCHIVE + ML)'}
-        </Text>
-      </TouchableOpacity>
-
       {/* Submit Button */}
       <TouchableOpacity
         style={[styles.valButton, !canSubmit && styles.valButtonDisabled]}
@@ -163,9 +118,7 @@ export default function ValuationForm({
         {valLoading ? (
           <ActivityIndicator color="#000" size="small" />
         ) : (
-          <Text style={styles.valButtonText}>
-            {checkLive ? 'SEARCH LIVE & VALUATE' : 'CALCULATE VALUATION'}
-          </Text>
+          <Text style={styles.valButtonText}>GET VALUATION</Text>
         )}
       </TouchableOpacity>
 
@@ -214,47 +167,31 @@ const styles = StyleSheet.create({
   emirateTabTextActive: {
     color: '#000',
   },
-  livePreviewBox: {
+  plateInputContainer: {
+    marginBottom: 8,
+  },
+  hintRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: 8,
     marginBottom: 14,
   },
-  inputRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    width: '100%',
-    gap: 10,
-    marginBottom: 6,
-  },
-  codeInputWrap: {
-    flex: 4,
-    minWidth: 0,
-  },
-  plateInputWrap: {
-    flex: 6,
-    minWidth: 0,
-  },
-  input: {
-    backgroundColor: '#141414',
-    borderWidth: 1,
-    borderColor: '#2A2A2A',
-    borderRadius: 10,
-    color: '#FFF',
-    paddingHorizontal: 12,
-    paddingVertical: 12,
-    fontSize: 16,
-    fontWeight: '700',
-    width: '100%',
-    minWidth: 0,
-    ...(Platform.OS === 'web' ? { outlineStyle: 'none', boxSizing: 'border-box' } : {}),
-  },
   hintText: {
-    color: '#666',
+    color: '#777',
     fontSize: 11,
-    marginBottom: 12,
+    flex: 1,
+  },
+  clearLink: {
+    color: '#E5A93C',
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 0.8,
   },
   examplesRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 12,
+    marginBottom: 14,
   },
   examplesLabel: {
     color: '#666',
@@ -279,45 +216,10 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: '700',
   },
-  liveToggleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#121212',
-    borderWidth: 1,
-    borderColor: '#262626',
-    borderRadius: 8,
-    paddingVertical: 10,
-    paddingHorizontal: 12,
-    marginBottom: 12,
-  },
-  liveToggleRowActive: {
-    borderColor: '#25D366',
-    backgroundColor: '#0F1A12',
-  },
-  liveIndicatorDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: '#555',
-    marginRight: 8,
-  },
-  liveIndicatorDotActive: {
-    backgroundColor: '#25D366',
-  },
-  liveToggleText: {
-    color: '#888',
-    fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 0.5,
-    flex: 1,
-  },
-  liveToggleTextActive: {
-    color: '#25D366',
-  },
   valButton: {
     backgroundColor: '#E5A93C',
     borderRadius: 10,
-    paddingVertical: 14,
+    paddingVertical: 15,
     alignItems: 'center',
     marginBottom: 12,
   },

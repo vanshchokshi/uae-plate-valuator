@@ -152,6 +152,9 @@ def probe_live_auction_inventory(
                             continue
 
                         emirate = _detect_emirate(img_src, card_text)
+                        # Dubai never uses numeric/zero codes (CDN uses '0' for uncoded other-emirate plates)
+                        if emirate == "dubai" and not code.isalpha():
+                            continue
                         plate_display = _format_scraped_plate(emirate, code, num)
 
                         record = {

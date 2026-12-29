@@ -68,6 +68,7 @@ def test_evaluate_post_ml_tuned():
     assert data["plate_display"] == "DUBAI AA 333"
     assert data["digit_count"] == 3
     assert data["fair_market_value_aed"] > 0
+    assert data["low_estimate_aed"] < data["fair_market_value_aed"] < data["high_estimate_aed"]
     assert data["liquidation_value_aed"] == int(round(data["fair_market_value_aed"] * 0.78))
     assert data["dealer_ask_aed"] == int(round(data["fair_market_value_aed"] * 1.25))
     assert len(data["comps"]) > 0

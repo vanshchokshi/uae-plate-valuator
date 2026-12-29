@@ -10,6 +10,9 @@ from valuation import (
     normalize_plate_display,
     get_alternate_plate_displays,
     calculate_price_tiers,
+    calculate_price_range,
+    calculate_code_multiplier,
+    get_primary_pattern_family,
     EMIRATE_MULTIPLIERS,
 )
 from database import db
@@ -79,6 +82,8 @@ class PlateResponse(BaseModel):
     digit_count: int
     patterns: List[str]
     fair_market_value_aed: int
+    low_estimate_aed: int
+    high_estimate_aed: int
     liquidation_value_aed: int
     dealer_ask_aed: int
     confidence_score: float
@@ -183,20 +188,59 @@ def run_valuation_pipeline(
     ml_adjustment_pct = 0.0
 
     # 4. If not anchored to a verified ground-truth comp, apply ML Residual Tuning
-    if not verified_exact_price and final_fair > 0 and ml_engine.is_trained:
-        ml_res = ml_engine.predict_valuation(
-            emirate=emirate_clean,
-            code=display_code,
-            number=num,
-            heuristic_price=final_fair,
-        )
-        final_fair = ml_res["ml_adjusted_price"]
-        ml_adjustment_pct = ml_res["residual_adjustment_pct"]
-        breakdown["ml_adjustment_pct"] = ml_adjustment_pct
-        ml_used = True
+    #    and blend with verified peer sales matching (emirate, digit_count, pattern_family).
+    confidence_score = valuation_data["confidence_score"]
+    if not verified_exact_price and final_fair > 0:
+        if ml_engine.is_trained:
+            ml_res = ml_engine.predict_valuation(
+                emirate=emirate_clean,
+                code=display_code,
+                number=num,
+                heuristic_price=final_fair,
+            )
+            final_fair = ml_res["ml_adjusted_price"]
+            ml_adjustment_pct = ml_res["residual_adjustment_pct"]
+            breakdown["ml_adjustment_pct"] = ml_adjustment_pct
+            ml_used = True
 
-    # Single source of truth for liquidation and marketplace ask tiers
+        # Verified peer comparable anchoring (same emirate + digit count + pattern family)
+        target_family = get_primary_pattern_family(num)
+        verified_peers = db.get_comps(
+            emirate=emirate_clean,
+            digit_count=len(num),
+            verified_only=True,
+            limit=50,
+        )
+        peer_implied_prices = []
+        target_code_mult, _ = calculate_code_multiplier(emirate_clean, raw_code)
+        for p in verified_peers:
+            peer_em, peer_code, peer_num = ml_engine._parse_plate_parts(p["plate"])
+            if not peer_num.isdigit():
+                continue
+            if get_primary_pattern_family(peer_num) != target_family:
+                continue
+            peer_adj = adjust_comp_for_appreciation(p["price_aed"], p["date"], len(peer_num))
+            peer_code_mult, _ = calculate_code_multiplier(peer_em, peer_code)
+            # Normalize peer price for code prestige difference
+            code_ratio = target_code_mult / max(peer_code_mult, 0.5)
+            peer_implied_prices.append(peer_adj["adjusted_price_aed"] * code_ratio)
+
+        if peer_implied_prices:
+            peer_implied_prices.sort()
+            mid = len(peer_implied_prices) // 2
+            peer_median = (
+                peer_implied_prices[mid]
+                if len(peer_implied_prices) % 2 == 1
+                else (peer_implied_prices[mid - 1] + peer_implied_prices[mid]) / 2.0
+            )
+            # Blend 25%-40% toward verified peer median depending on how many verified peers exist
+            blend_weight = min(0.20 + 0.10 * len(peer_implied_prices), 0.40)
+            final_fair = int(round(final_fair * (1.0 - blend_weight) + peer_median * blend_weight))
+            confidence_score = min(round(confidence_score + 0.04, 2), 0.96)
+
+    # Single source of truth for liquidation, ask, and low/high range
     liquidation_val, dealer_ask_val = calculate_price_tiers(final_fair)
+    low_est, high_est = calculate_price_range(final_fair, confidence_score)
 
     display_patterns = list(valuation_data["patterns"])
     if matched_source and matched_verified:
@@ -238,9 +282,11 @@ def run_valuation_pipeline(
         "digit_count": valuation_data["digit_count"],
         "patterns": display_patterns,
         "fair_market_value_aed": final_fair,
+        "low_estimate_aed": low_est,
+        "high_estimate_aed": high_est,
         "liquidation_value_aed": liquidation_val,
         "dealer_ask_aed": dealer_ask_val,
-        "confidence_score": valuation_data["confidence_score"],
+        "confidence_score": confidence_score,
         "comps": comps_out,
         "matched_source": matched_source if matched_verified else None,
         "matched_verified": matched_verified,

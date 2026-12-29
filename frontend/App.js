@@ -44,7 +44,6 @@ export default function App() {
   const [selectedEmirate, setSelectedEmirate] = useState('Dubai');
   const [valCode, setValCode] = useState('');
   const [valPlate, setValPlate] = useState('');
-  const [checkLive, setCheckLive] = useState(false);
   const [valuationResult, setValuationResult] = useState(null);
   const [valLoading, setValLoading] = useState(false);
   const [valError, setValError] = useState('');
@@ -189,7 +188,7 @@ export default function App() {
         emirate: activeEmirate,
         code: activeCode,
         number: activePlate,
-        checkLive,
+        checkLive: false,
       });
 
       setValuationResult(json);
@@ -255,18 +254,21 @@ export default function App() {
         onChangeCode={setValCode}
         valPlate={valPlate}
         onChangePlate={setValPlate}
-        checkLive={checkLive}
-        onToggleLive={() => setCheckLive((v) => !v)}
         valLoading={valLoading}
         valError={valError}
         onSubmit={() => runValuation()}
         onSelectExample={handleSelectQuickExample}
+        onClear={() => {
+          setValCode('');
+          setValPlate('');
+          setValuationResult(null);
+          setValError('');
+        }}
       />
 
       <ValuationCard
         result={valuationResult}
         isMobile={isMobile}
-        marketYear={engineMeta.marketYear}
       />
 
       <RecentSearches
@@ -358,7 +360,7 @@ export default function App() {
             <View style={styles.statusPill}>
               <View style={styles.statusDot} />
               <Text style={styles.statusText} numberOfLines={1}>
-                {engineMeta.compsCount} LOTS · {engineMeta.verifiedCount} VERIFIED · {engineMeta.marketYear} INDEXED
+                {engineMeta.compsCount} UAE MARKET COMPS · {engineMeta.marketYear}
               </Text>
             </View>
           )}

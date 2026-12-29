@@ -108,12 +108,12 @@ class PlateMLEngine:
             cols = {r[1] for r in cursor.execute("PRAGMA table_info(auction_comps)").fetchall()}
             if "is_verified" in cols:
                 cursor.execute(
-                    "SELECT plate, price_aed, date, digit_count, is_verified "
+                    "SELECT plate, price_aed, date, digit_count, is_verified, source "
                     "FROM auction_comps WHERE price_aed > 0"
                 )
             else:
                 cursor.execute(
-                    "SELECT plate, price_aed, date, digit_count, 1 "
+                    "SELECT plate, price_aed, date, digit_count, 1, source "
                     "FROM auction_comps WHERE price_aed > 0"
                 )
             rows = cursor.fetchall()
@@ -121,9 +121,10 @@ class PlateMLEngine:
         if len(rows) < 20:
             return {"status": "insufficient_data", "training_samples": len(rows)}
 
+        closed_verified = [r for r in rows if r[4] and "live" not in (r[5] or "").lower()]
         verified_rows = [r for r in rows if r[4]]
-        # Prefer strictly verified records once we have a deep enough verified dataset
-        active_rows = verified_rows if len(verified_rows) >= 100 else rows
+        # Train exclusively on closed verified sales once >= 150 closed real comps exist
+        active_rows = closed_verified if len(closed_verified) >= 150 else rows
 
         X_list = []
         y_residual_list = []
@@ -131,7 +132,7 @@ class PlateMLEngine:
         actual_adj_prices = []
         weights = []
 
-        for plate_display, raw_price, date_str, digit_count, is_ver in active_rows:
+        for plate_display, raw_price, date_str, digit_count, is_ver, source in active_rows:
             em, code, num = self._parse_plate_parts(plate_display)
             if not num.isdigit() or num.startswith("0") or not (1 <= len(num) <= 5):
                 continue
@@ -151,8 +152,13 @@ class PlateMLEngine:
             y_residual_list.append(residual)
             heuristic_prices.append(float(h_price))
             actual_adj_prices.append(float(actual_price))
-            # Upweight verified real market lots 5x over calibrated benchmarks
-            weights.append(5.0 if is_ver else 1.0)
+            # Upweight completed verified sales 4x, live mid-auction bids 1.5x, calibrated baseline 1x
+            if is_ver and "live" not in (source or "").lower():
+                weights.append(4.0)
+            elif is_ver:
+                weights.append(1.5)
+            else:
+                weights.append(1.0)
 
         if len(X_list) < 20:
             return {"status": "insufficient_data", "training_samples": len(X_list)}

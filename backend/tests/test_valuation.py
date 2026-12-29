@@ -48,11 +48,11 @@ def test_double_pair_and_bookend_quad():
 def test_cultural_and_national_patterns():
     p786, m786 = extract_patterns("786")
     assert "Cultural Premium (786)" in p786
-    assert m786 >= 3.5
+    assert m786 >= 2.5
 
     p1971, m1971 = extract_patterns("1971")
     assert "National Year (1971)" in p1971
-    assert m1971 >= 4.0
+    assert m1971 >= 20.0
 
     p71, _ = extract_patterns("1710")
     assert "National Match (71)" in p71
