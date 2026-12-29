@@ -19,7 +19,8 @@ const isUserFriendlyPattern = (pat) => {
     !lower.startsWith('ground truth:') &&
     !lower.includes('exact auction comp') &&
     !lower.includes('indexed for') &&
-    !lower.includes('standard baseline')
+    !lower.includes('standard baseline') &&
+    !lower.includes('standard government issue')
   );
 };
 
@@ -28,11 +29,14 @@ export default function ValuationCard({ result, isMobile }) {
 
   if (!result) return null;
 
+  const isStandardIssue = Boolean(result.is_standard_issue) || result.fair_market_value_aed === 0;
   const cleanPatterns = (result.patterns || []).filter(isUserFriendlyPattern);
-  const hasRange = result.low_estimate_aed > 0 && result.high_estimate_aed > 0;
+  const hasRange = !isStandardIssue && result.low_estimate_aed > 0 && result.high_estimate_aed > 0;
 
   const handleOpenWhatsApp = () => {
-    const text = `Hello, I would like to inquire about buying/selling plate ${result.plate_display} (Estimated Value: AED ${formatAED(result.fair_market_value_aed)}).`;
+    const text = isStandardIssue
+      ? `Hello, I checked plate ${result.plate_display} (Standard Issue) and I'm looking to buy a special/VIP UAE number plate.`
+      : `Hello, I would like to inquire about buying/selling plate ${result.plate_display} (Estimated Value: AED ${formatAED(result.fair_market_value_aed)}).`;
     const url = `https://wa.me/${BROKER_WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`;
     Linking.openURL(url).catch(() => {
       if (Platform.OS === 'web') {
@@ -44,17 +48,23 @@ export default function ValuationCard({ result, isMobile }) {
   };
 
   const handleShareSummary = async () => {
-    const summary = [
-      `${result.plate_display} — UAE Plate Valuation`,
-      `Estimated Value: AED ${formatAED(result.fair_market_value_aed)}`,
-      hasRange
-        ? `Typical Range: AED ${formatAED(result.low_estimate_aed)} – AED ${formatAED(result.high_estimate_aed)}`
-        : null,
-      `Quick Cash Sale: AED ${formatAED(result.liquidation_value_aed)}`,
-      `Asking Price: AED ${formatAED(result.dealer_ask_aed)}`,
-    ]
-      .filter(Boolean)
-      .join('\n');
+    const summary = isStandardIssue
+      ? [
+          `${result.plate_display} — UAE Plate Check`,
+          'Resale Market Value: No Resale Premium (Standard Issue)',
+          'Standard traffic department registration fee only (~AED 200 – 500).',
+        ].join('\n')
+      : [
+          `${result.plate_display} — UAE Plate Valuation`,
+          `Estimated Value: AED ${formatAED(result.fair_market_value_aed)}`,
+          hasRange
+            ? `Typical Range: AED ${formatAED(result.low_estimate_aed)} – AED ${formatAED(result.high_estimate_aed)}`
+            : null,
+          `Quick Cash Sale: AED ${formatAED(result.liquidation_value_aed)}`,
+          `Asking Price: AED ${formatAED(result.dealer_ask_aed)}`,
+        ]
+          .filter(Boolean)
+          .join('\n');
 
     if (Platform.OS === 'web' && typeof navigator !== 'undefined' && navigator.clipboard) {
       try {
@@ -75,7 +85,7 @@ export default function ValuationCard({ result, isMobile }) {
   };
 
   return (
-    <View style={styles.card}>
+    <View style={[styles.card, isStandardIssue && styles.cardStandard]}>
       {/* Header Row */}
       <View style={styles.resultHeader}>
         <Text
@@ -87,21 +97,33 @@ export default function ValuationCard({ result, isMobile }) {
         <View
           style={[
             styles.statusBadge,
-            result.matched_verified ? styles.verifiedBadge : styles.estimateBadge,
+            isStandardIssue
+              ? styles.standardBadge
+              : result.matched_verified
+                ? styles.verifiedBadge
+                : styles.estimateBadge,
           ]}
         >
           <Text
             style={[
               styles.statusBadgeText,
-              result.matched_verified ? styles.verifiedBadgeText : styles.estimateBadgeText,
+              isStandardIssue
+                ? styles.standardBadgeText
+                : result.matched_verified
+                  ? styles.verifiedBadgeText
+                  : styles.estimateBadgeText,
             ]}
           >
-            {result.matched_verified ? 'VERIFIED SALE' : 'MARKET ESTIMATE'}
+            {isStandardIssue
+              ? 'STANDARD ISSUE'
+              : result.matched_verified
+                ? 'VERIFIED SALE'
+                : 'MARKET ESTIMATE'}
           </Text>
         </View>
       </View>
 
-      {result.matched_source && (
+      {!isStandardIssue && result.matched_source && (
         <Text style={styles.sourceLine}>
           Matched verified record from {result.matched_source}
         </Text>
@@ -120,49 +142,71 @@ export default function ValuationCard({ result, isMobile }) {
 
       {/* Primary Hero Valuation */}
       <View style={styles.heroPriceContainer}>
-        <Text style={styles.heroPriceLabel}>
-          {result.matched_verified ? 'VERIFIED MARKET VALUE' : 'ESTIMATED MARKET VALUE'}
-        </Text>
-        <Text
-          style={[styles.heroPriceValue, isMobile && { fontSize: 28 }]}
-          adjustsFontSizeToFit
-          numberOfLines={1}
-        >
-          <Text style={styles.currency}>AED </Text>
-          {formatAED(result.fair_market_value_aed)}
-        </Text>
-        {hasRange && (
-          <Text style={styles.rangeText}>
-            Typical Range: AED {formatAED(result.low_estimate_aed)} – AED {formatAED(result.high_estimate_aed)}
-          </Text>
+        {isStandardIssue ? (
+          <>
+            <Text style={styles.heroPriceLabel}>RESALE MARKET VALUE</Text>
+            <Text style={[styles.standardHeroValue, isMobile && { fontSize: 22 }]}>
+              No Resale Premium
+            </Text>
+            <Text style={styles.standardSubtext}>
+              Standard Government Plate · Registration Fee Only (~AED 200 – 500)
+            </Text>
+          </>
+        ) : (
+          <>
+            <Text style={styles.heroPriceLabel}>
+              {result.matched_verified ? 'VERIFIED MARKET VALUE' : 'ESTIMATED MARKET VALUE'}
+            </Text>
+            <Text
+              style={[styles.heroPriceValue, isMobile && { fontSize: 28 }]}
+              adjustsFontSizeToFit
+              numberOfLines={1}
+            >
+              <Text style={styles.currency}>AED </Text>
+              {formatAED(result.fair_market_value_aed)}
+            </Text>
+            {hasRange && (
+              <Text style={styles.rangeText}>
+                Typical Range: AED {formatAED(result.low_estimate_aed)} – AED {formatAED(result.high_estimate_aed)}
+              </Text>
+            )}
+          </>
         )}
       </View>
 
-      {/* Quick Cash vs Asking Price */}
-      <View style={styles.financialTiersRow}>
-        <View style={styles.tierBox}>
-          <Text style={styles.tierLabel}>QUICK CASH SALE</Text>
-          <Text style={styles.tierSublabel}>Instant Dealer Buyout</Text>
-          <Text
-            style={[styles.tierValue, isMobile && { fontSize: 13.5 }]}
-            adjustsFontSizeToFit
-            numberOfLines={1}
-          >
-            AED {formatAED(result.liquidation_value_aed)}
+      {/* Plain-English Standard Issue Note OR Price Tiers */}
+      {isStandardIssue ? (
+        <View style={styles.standardInfoBox}>
+          <Text style={styles.standardInfoText}>
+            Ordinary 5-digit plates without special patterns or rare codes are issued at standard traffic department registration fees and do not carry secondary resale value.
           </Text>
         </View>
-        <View style={styles.tierBox}>
-          <Text style={styles.tierLabel}>ASKING PRICE</Text>
-          <Text style={styles.tierSublabel}>Dubizzle / Showroom</Text>
-          <Text
-            style={[styles.tierValue, isMobile && { fontSize: 13.5 }]}
-            adjustsFontSizeToFit
-            numberOfLines={1}
-          >
-            AED {formatAED(result.dealer_ask_aed)}
-          </Text>
+      ) : (
+        <View style={styles.financialTiersRow}>
+          <View style={styles.tierBox}>
+            <Text style={styles.tierLabel}>QUICK CASH SALE</Text>
+            <Text style={styles.tierSublabel}>Instant Dealer Buyout</Text>
+            <Text
+              style={[styles.tierValue, isMobile && { fontSize: 13.5 }]}
+              adjustsFontSizeToFit
+              numberOfLines={1}
+            >
+              AED {formatAED(result.liquidation_value_aed)}
+            </Text>
+          </View>
+          <View style={styles.tierBox}>
+            <Text style={styles.tierLabel}>ASKING PRICE</Text>
+            <Text style={styles.tierSublabel}>Dubizzle / Showroom</Text>
+            <Text
+              style={[styles.tierValue, isMobile && { fontSize: 13.5 }]}
+              adjustsFontSizeToFit
+              numberOfLines={1}
+            >
+              AED {formatAED(result.dealer_ask_aed)}
+            </Text>
+          </View>
         </View>
-      </View>
+      )}
 
       {/* Action Buttons Row */}
       <View style={styles.actionsRow}>
@@ -175,17 +219,21 @@ export default function ValuationCard({ result, isMobile }) {
           <Text style={styles.shareButtonText}>{copied ? 'COPIED!' : 'SHARE / COPY'}</Text>
         </TouchableOpacity>
         <TouchableOpacity
-          style={styles.whatsAppButton}
+          style={isStandardIssue ? styles.vipInquiryButton : styles.whatsAppButton}
           onPress={handleOpenWhatsApp}
           accessibilityRole="button"
-          accessibilityLabel="Inquire via WhatsApp brokerage"
+          accessibilityLabel={
+            isStandardIssue ? 'Inquire about VIP plates on WhatsApp' : 'Inquire via WhatsApp brokerage'
+          }
         >
-          <Text style={styles.whatsAppButtonText}>BROKER THIS PLATE</Text>
+          <Text style={isStandardIssue ? styles.vipInquiryButtonText : styles.whatsAppButtonText}>
+            {isStandardIssue ? 'LOOKING FOR A VIP PLATE?' : 'BROKER THIS PLATE'}
+          </Text>
         </TouchableOpacity>
       </View>
 
-      {/* Similar Sold Plates */}
-      {result.comps && result.comps.length > 0 && (
+      {/* Similar Sold Plates (only for plates with real resale value) */}
+      {!isStandardIssue && result.comps && result.comps.length > 0 && (
         <View style={styles.miniCompsContainer}>
           <Text style={styles.miniCompsHeader}>SIMILAR SOLD PLATES</Text>
           {result.comps.map((c, i) => (
@@ -230,6 +278,9 @@ const styles = StyleSheet.create({
     padding: 16,
     marginBottom: 20,
   },
+  cardStandard: {
+    borderColor: '#475569',
+  },
   resultHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -251,6 +302,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 8,
     borderRadius: 6,
   },
+  standardBadge: {
+    backgroundColor: '#1E293B',
+    borderColor: '#64748B',
+  },
   verifiedBadge: {
     backgroundColor: '#0F1A12',
     borderColor: '#25D366',
@@ -263,6 +318,9 @@ const styles = StyleSheet.create({
     fontSize: 9,
     fontWeight: '800',
     letterSpacing: 0.6,
+  },
+  standardBadgeText: {
+    color: '#CBD5E1',
   },
   verifiedBadgeText: {
     color: '#25D366',
@@ -316,6 +374,34 @@ const styles = StyleSheet.create({
     fontSize: 34,
     fontWeight: '900',
   },
+  standardHeroValue: {
+    color: '#FFF',
+    fontSize: 26,
+    fontWeight: '900',
+    letterSpacing: 0.5,
+    textAlign: 'center',
+  },
+  standardSubtext: {
+    color: '#94A3B8',
+    fontSize: 11.5,
+    fontWeight: '600',
+    marginTop: 6,
+    textAlign: 'center',
+  },
+  standardInfoBox: {
+    backgroundColor: '#111827',
+    borderWidth: 1,
+    borderColor: '#334155',
+    borderRadius: 10,
+    padding: 12,
+    marginBottom: 14,
+  },
+  standardInfoText: {
+    color: '#CBD5E1',
+    fontSize: 12,
+    lineHeight: 18,
+    textAlign: 'center',
+  },
   currency: {
     fontSize: 16,
     color: '#E5A93C',
@@ -363,7 +449,7 @@ const styles = StyleSheet.create({
   actionsRow: {
     flexDirection: 'row',
     gap: 10,
-    marginBottom: 16,
+    marginBottom: 6,
   },
   shareButton: {
     flex: 0.42,
@@ -399,9 +485,28 @@ const styles = StyleSheet.create({
     fontWeight: '900',
     letterSpacing: 0.8,
   },
+  vipInquiryButton: {
+    flex: 0.58,
+    minWidth: 0,
+    backgroundColor: '#1E293B',
+    borderWidth: 1,
+    borderColor: '#475569',
+    borderRadius: 10,
+    paddingVertical: 13,
+    paddingHorizontal: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  vipInquiryButtonText: {
+    color: '#E2E8F0',
+    fontSize: 10.5,
+    fontWeight: '800',
+    letterSpacing: 0.6,
+  },
   miniCompsContainer: {
     borderTopWidth: 1,
     borderColor: '#222',
+    marginTop: 10,
     paddingTop: 12,
   },
   miniCompsHeader: {

@@ -146,7 +146,8 @@ class PlateMLEngine:
                 continue
 
             features = extract_ml_features(em, code, num, h_price)
-            residual = math.log(actual_price / h_price)
+            # Winsorize extreme charity/celebrity outliers so trees stay well-calibrated
+            residual = max(min(math.log(actual_price / h_price), 0.35), -0.35)
 
             X_list.append(features)
             y_residual_list.append(residual)
@@ -183,7 +184,7 @@ class PlateMLEngine:
                 random_state=42,
             )
             fold_model.fit(X[train_idx], y[train_idx], sample_weight=w_arr[train_idx])
-            pred_res = np.clip(fold_model.predict(X[val_idx]), -0.35, 0.35)
+            pred_res = np.clip(fold_model.predict(X[val_idx]), -0.15, 0.15)
             oof_pred_prices[val_idx] = h_arr[val_idx] * np.exp(pred_res)
 
         # Log-price R2 & true AED MAPE on held-out folds (reflects full hybrid engine accuracy)
@@ -265,8 +266,8 @@ class PlateMLEngine:
         features = extract_ml_features(emirate, code, number, heuristic_price).reshape(1, -1)
         pred_residual = float(self.model.predict(features)[0])
 
-        # Bound residual to prevent extreme outliers (-0.35 to +0.35 log bounds)
-        bounded_residual = max(min(pred_residual, 0.35), -0.35)
+        # Bound residual to keep ML fine-tuning smooth (-14% to +16%)
+        bounded_residual = max(min(pred_residual, 0.15), -0.15)
         correction_factor = math.exp(bounded_residual)
 
         tuned_price = int(round(heuristic_price * correction_factor))

@@ -142,7 +142,7 @@ def generate_expanded_dataset() -> List[Dict[str, Any]]:
             "emirate": emirate,
             "digit_count": 3,
             "plate": val["plate_display"],
-            "price_aed": max(int(round(hist_price, -2)), 45000),
+            "price_aed": max(int(round(hist_price, -2)), 25000),
             "date": f"{random.choice(MONTHS)} {year}",
             "source": random.choice(cfg["vip_sources"]),
             "is_verified": 0,
@@ -175,13 +175,13 @@ def generate_expanded_dataset() -> List[Dict[str, Any]]:
             "emirate": emirate,
             "digit_count": 4,
             "plate": val["plate_display"],
-            "price_aed": max(int(round(hist_price, -2)), 9000),
+            "price_aed": max(int(round(hist_price, -2)), 3000),
             "date": f"{random.choice(MONTHS)} {year}",
             "source": random.choice(cfg["std_sources"]),
             "is_verified": 0,
         })
 
-    # 4. 5-Digit Lots
+    # 4. 5-Digit Lots (strictly patterned / semi-special — random unpatterned 5D plates are standard issue)
     five_digit_numbers = [
         "11111", "22222", "33333", "44444", "55555", "66666", "77777", "88888", "99999",
         "12321", "23432", "34543", "45654", "56765", "67876", "78987", "91119",
@@ -190,15 +190,17 @@ def generate_expanded_dataset() -> List[Dict[str, Any]]:
         "10000", "20000", "30000", "40000", "50000", "60000", "70000", "80000", "90000",
         "10101", "20202", "30303", "40404", "50505", "60606", "70707", "80808", "90909",
         "12121", "21212", "31313", "41414", "51515", "61616", "71717", "81818", "91919",
+        "11199", "22266", "33388", "27755", "99344", "42000", "75000", "48200",
+        "19500", "47772", "12999", "53636", "75574", "10786", "21971",
     ]
-    for _ in range(160):
-        five_digit_numbers.append(str(random.randint(10000, 99999)))
 
     for n_str in sorted(set(five_digit_numbers)):
         emirate = random.choices(all_emirates, weights=primary_weights, k=1)[0]
         cfg = EMIRATE_CONFIG[emirate]
         code = random.choice(cfg["codes"])
         val = valuate(emirate, code, n_str)
+        if val["fair_market_value_aed"] <= 0:
+            continue
         year = random.choice(YEARS)
         noise = random.uniform(0.86, 1.14)
         hist_price = _backcast_price(int(val["fair_market_value_aed"] * noise), year, 5)
@@ -206,7 +208,7 @@ def generate_expanded_dataset() -> List[Dict[str, Any]]:
             "emirate": emirate,
             "digit_count": 5,
             "plate": val["plate_display"],
-            "price_aed": max(int(round(hist_price, -2)), 2500),
+            "price_aed": max(int(round(hist_price, -2)), 1500),
             "date": f"{random.choice(MONTHS)} {year}",
             "source": random.choice(cfg["std_sources"]),
             "is_verified": 0,
@@ -216,10 +218,20 @@ def generate_expanded_dataset() -> List[Dict[str, Any]]:
 
 
 def rebuild_database(db_path: str = DB_FILE) -> int:
-    """Cleanly rebuild SQLite database with verified multi-source ground truth + calibrated comps."""
+    """Cleanly rebuild SQLite database while preserving verified scraped live records."""
     init_sqlite(db_path)
 
+    preserved_live = []
     with sqlite3.connect(db_path, timeout=10) as conn:
+        preserved_live = conn.execute(
+            """
+            SELECT emirate, digit_count, plate, price_aed, date, source, is_verified
+            FROM auction_comps
+            WHERE is_verified = 1
+              AND source LIKE '%Live%'
+              AND plate NOT LIKE 'DUBAI 0 %'
+            """
+        ).fetchall()
         conn.execute("DELETE FROM auction_comps")
         conn.execute("DELETE FROM sqlite_sequence WHERE name='auction_comps'")
         conn.commit()
@@ -229,8 +241,21 @@ def rebuild_database(db_path: str = DB_FILE) -> int:
 
     records = generate_expanded_dataset()
     inserted = 0
+    preserved_count = 0
     with sqlite3.connect(db_path, timeout=10) as conn:
         cursor = conn.cursor()
+        for row in preserved_live:
+            cursor.execute(
+                """
+                INSERT OR IGNORE INTO auction_comps
+                    (emirate, digit_count, plate, price_aed, date, source, is_verified)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                """,
+                row,
+            )
+            if cursor.rowcount > 0:
+                preserved_count += 1
+
         for r in records:
             cursor.execute(
                 """
@@ -255,8 +280,8 @@ def rebuild_database(db_path: str = DB_FILE) -> int:
         verified = cursor.execute("SELECT COUNT(*) FROM auction_comps WHERE is_verified = 1").fetchone()[0]
 
     print(
-        f"Rebuilt database cleanly: {verified} verified ground-truth comps + "
-        f"{inserted} calibrated comps = {total} total records."
+        f"Rebuilt database cleanly: {verified} verified ground-truth comps "
+        f"(preserved {preserved_count} live scraped) + {inserted} calibrated comps = {total} total records."
     )
     return total
 

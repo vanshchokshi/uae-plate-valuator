@@ -23,7 +23,9 @@ export default function RecentSearches({ items, onSelect, onClear }) {
             accessibilityLabel={`Re-valuate ${item.plate_display}`}
           >
             <Text style={styles.pillText}>{item.plate_display}</Text>
-            <Text style={styles.pillPrice}>AED {formatAED(item.price)}</Text>
+            <Text style={[styles.pillPrice, !item.price && styles.pillPriceStandard]}>
+              {item.price > 0 ? `AED ${formatAED(item.price)}` : 'Standard Issue'}
+            </Text>
           </TouchableOpacity>
         ))}
       </ScrollView>
@@ -75,5 +77,8 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: '600',
     marginTop: 2,
+  },
+  pillPriceStandard: {
+    color: '#94A3B8',
   },
 });

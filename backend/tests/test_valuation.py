@@ -84,10 +84,13 @@ def test_tiered_code_multipliers():
 
     mult_cat1, code_cat1 = calculate_code_multiplier("abu dhabi", "1")
     mult_cat1_prefixed, code_cat1_prefixed = calculate_code_multiplier("abu dhabi", "CAT 1")
-    assert mult_cat1 == 1.85
+    assert mult_cat1 == 1.70
     assert code_cat1 == "CAT 1"
-    assert mult_cat1_prefixed == 1.85
+    assert mult_cat1_prefixed == 1.70
     assert code_cat1_prefixed == "CAT 1"
+
+    mult_cat11, _ = calculate_code_multiplier("abu dhabi", "11")
+    assert mult_cat1 > mult_cat11
 
 
 def test_normalize_plate_display():
@@ -138,3 +141,45 @@ def test_ml_engine_features_parsing_and_persistence():
     pred = ml_engine.predict_valuation("dubai", "AA", "777", 1_000_000)
     assert pred["ml_adjusted_price"] > 0
     assert pred["ml_confidence_r2"] == ml_engine.r2_score
+
+
+def test_standard_issue_five_digit_plates():
+    for emirate, code, num in [
+        ("dubai", "K", "48291"),
+        ("dubai", "G", "63915"),
+        ("dubai", "J", "48271"),  # Contains '71' but is still an ordinary 5-digit plate
+        ("abu dhabi", "7", "84273"),
+        ("sharjah", "2", "45821"),
+        ("ajman", "A", "73918"),
+    ]:
+        res = valuate(emirate, code, num)
+        assert res["is_standard_issue"] is True
+        assert res["market_tier"] == "standard_issue"
+        assert res["fair_market_value_aed"] == 0
+        assert res["liquidation_value_aed"] == 0
+        assert res["dealer_ask_aed"] == 0
+        assert res["registration_fee_note"] is not None
+
+
+def test_vintage_code_five_digit_plates():
+    res_a = valuate("dubai", "A", "48291")
+    assert res_a["is_standard_issue"] is False
+    assert res_a["market_tier"] == "code_premium"
+    assert res_a["fair_market_value_aed"] == 1_800
+
+    res_aa = valuate("dubai", "AA", "48291")
+    assert res_aa["is_standard_issue"] is False
+    assert res_aa["market_tier"] == "code_premium"
+    assert res_aa["fair_market_value_aed"] == 2_500
+
+    res_ad1 = valuate("abu dhabi", "1", "48291")
+    assert res_ad1["is_standard_issue"] is False
+    assert res_ad1["market_tier"] == "code_premium"
+    assert res_ad1["fair_market_value_aed"] == 2_500
+
+
+def test_semi_special_five_digit_patterns():
+    for num in ["48200", "27755", "47772", "42000", "22266", "10786"]:
+        res = valuate("dubai", "M", num)
+        assert res["is_standard_issue"] is False
+        assert 2_000 <= res["fair_market_value_aed"] <= 35_000

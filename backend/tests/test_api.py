@@ -216,3 +216,59 @@ def test_live_cache_ttl_expiration(monkeypatch):
     monkeypatch.setattr(live_lookup, "_LAST_FETCH_TIME", 1000.0)
     assert live_lookup.is_cache_fresh(now=1200.0) is True
     assert live_lookup.is_cache_fresh(now=1700.0) is False
+
+
+def test_standard_issue_api_response():
+    for emirate, code, num in [
+        ("Dubai", "K", "48291"),
+        ("Abu Dhabi", "7", "84273"),
+        ("Sharjah", "2", "45821"),
+        ("Ajman", "A", "73918"),
+        ("Dubai", "J", "48271"),
+    ]:
+        res = client.post(
+            "/v1/evaluate",
+            json={"emirate": emirate, "code": code, "number": num},
+        )
+        assert res.status_code == 200
+        data = res.json()
+        assert data["is_standard_issue"] is True
+        assert data["market_tier"] == "standard_issue"
+        assert data["fair_market_value_aed"] == 0
+        assert data["low_estimate_aed"] == 0
+        assert data["high_estimate_aed"] == 0
+        assert data["liquidation_value_aed"] == 0
+        assert data["dealer_ask_aed"] == 0
+        assert data["ml_enhanced"] is False
+        assert data["comps"] == []
+        assert data["registration_fee_note"] is not None
+
+
+def test_vintage_code_five_digit_api_response():
+    res_a = client.post("/v1/evaluate", json={"emirate": "Dubai", "code": "A", "number": "48291"})
+    assert res_a.status_code == 200
+    d_a = res_a.json()
+    assert d_a["is_standard_issue"] is False
+    assert d_a["market_tier"] == "code_premium"
+    assert d_a["fair_market_value_aed"] == 1_800
+    assert d_a["comps"] == []
+
+    res_aa = client.post("/v1/evaluate", json={"emirate": "Dubai", "code": "AA", "number": "48291"})
+    assert res_aa.status_code == 200
+    d_aa = res_aa.json()
+    assert d_aa["market_tier"] == "code_premium"
+    assert d_aa["fair_market_value_aed"] == 2_500
+
+    res_ad1 = client.post("/v1/evaluate", json={"emirate": "Abu Dhabi", "code": "1", "number": "48291"})
+    assert res_ad1.status_code == 200
+    d_ad1 = res_ad1.json()
+    assert d_ad1["market_tier"] == "code_premium"
+    assert d_ad1["fair_market_value_aed"] == 2_500
+
+
+def test_recalibrated_four_digit_prices():
+    dxb = client.post("/v1/evaluate", json={"emirate": "Dubai", "code": "J", "number": "4829"}).json()
+    assert 10_000 <= dxb["fair_market_value_aed"] < 25_000
+
+    ajm = client.post("/v1/evaluate", json={"emirate": "Ajman", "code": "A", "number": "4829"}).json()
+    assert 3_000 <= ajm["fair_market_value_aed"] < 10_000

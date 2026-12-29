@@ -14,8 +14,6 @@ DEALER_MARKETPLACE_COMPS = [
     {"emirate": "dubai", "digit_count": 3, "plate": "DUBAI M 786", "price_aed": 580000, "date": "Jan 2024", "source": "VIP Number Plates UAE"},
     {"emirate": "dubai", "digit_count": 4, "plate": "DUBAI K 7000", "price_aed": 125000, "date": "Mar 2024", "source": "Dubizzle Verified Dealer"},
     {"emirate": "dubai", "digit_count": 4, "plate": "DUBAI N 8080", "price_aed": 88000, "date": "Feb 2024", "source": "Dubizzle Verified Dealer"},
-    {"emirate": "dubai", "digit_count": 5, "plate": "DUBAI K 45892", "price_aed": 5200, "date": "Mar 2024", "source": "Dubizzle Verified"},
-    {"emirate": "dubai", "digit_count": 5, "plate": "DUBAI T 62914", "price_aed": 4800, "date": "Feb 2024", "source": "Dubizzle Verified"},
     {"emirate": "dubai", "digit_count": 5, "plate": "DUBAI L 30003", "price_aed": 38000, "date": "Jan 2024", "source": "Deals on Wheels Showroom"},
     {"emirate": "abu dhabi", "digit_count": 3, "plate": "ABU DHABI CAT 1 800", "price_aed": 420000, "date": "Feb 2024", "source": "VIP Number Plates UAE"},
     {"emirate": "abu dhabi", "digit_count": 4, "plate": "ABU DHABI CAT 4 5550", "price_aed": 65000, "date": "Mar 2024", "source": "Dubizzle Verified Dealer"},
